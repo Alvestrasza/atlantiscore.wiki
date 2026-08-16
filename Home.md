@@ -1,50 +1,50 @@
 # AtlantisCore DEV Installation
 
-Diese Seite beschreibt die sichere lokale DEV-Vorbereitung für AtlantisCore. Sie ist kein Produktions-Deployment und kein Nachweis für DB-HA, Worldserver-Failover oder Cluster-Betrieb.
+This page defines the safe local DEV preparation for AtlantisCore. It is not a production deployment and does not provide evidence for DB HA, Worldserver failover, or cluster operation.
 
-## Voraussetzungen
+## Prerequisites
 
-- Git, Docker Desktop mit Linux-Containern und Docker Compose v2
-- Node.js 22.13 oder neuer
-- Ein Arbeitsbereich auf einem Datenlaufwerk, zum Beispiel `D:\\dev\\AtlantisCore`
-- Rechtmäßig bereitgestellte WotLK-3.3.5a-Clientdaten außerhalb von Git
+- Git, Docker Desktop with Linux containers, and Docker Compose v2
+- Node.js 22.13 or newer
+- A workspace on a data drive, for example `D:\\dev\\AtlantisCore`
+- Lawfully obtained WotLK 3.3.5a client data kept outside Git
 
-WSL2 oder ein ext-kompatibles Dateisystem wird für den bind-gemounteten WotLK-Entwicklungscontainer empfohlen.
+WSL2 or an ext-compatible filesystem is recommended for the bind-mounted WotLK development container.
 
-## Repository-Set
+## Repository Set
 
-| Repository | Verwendung in DEV |
+| Repository | DEV use |
 | --- | --- |
-| atlantiscore-infrastructure | Vorbereitung, Runbooks und Sicherheitsgrenzen |
-| atlantiscore-specifications | Verträge und Akzeptanzszenarien |
-| atlantiscore-core-wotlk | lokale Referenzrealm und Modulvalidierung |
-| atlantiscore-backend-platform | Management-Agent-Tests und spätere Verträge |
-| atlantiscore-frontend-portal | lokaler UI-Build, Lint und Typecheck |
-| atlantiscore-core-bfa | nur Entscheidungsdokumentation, kein Runtime-Stack |
+| atlantiscore-infrastructure | preparation, runbooks, and operational guardrails |
+| atlantiscore-specifications | contracts and acceptance scenarios |
+| atlantiscore-core-wotlk | local reference realm and module validation |
+| atlantiscore-backend-platform | Management Agent tests and future contracts |
+| atlantiscore-frontend-portal | local UI build, lint, and type checks |
+| atlantiscore-core-bfa | decision documentation only; no runtime stack |
 
-Die sechs Repositories werden vom Stand auf `main` aus bezogen. Lokale Arbeit erfolgt auf `dev`. Für jede WotLK-Erweiterung ist die exakte Revision von `Alvestrasza/azerothcore-wotlk` in der Feature-Dokumentation festzuhalten.
+Start from each repository's `main` baseline and use `dev` for local work. For every WotLK extension, record the exact `Alvestrasza/azerothcore-wotlk` revision in the feature documentation.
 
-## Readiness prüfen
+## Run the readiness check
 
-Im Infrastruktur-Repository:
+From the infrastructure repository:
 
 ```powershell
 pwsh -File .\scripts\development\Test-AtlantisCoreDevPrerequisites.ps1 `
   -WorkspaceRoot D:\dev\AtlantisCore
 ```
 
-Der Check ist rein lesend: Er startet und beendet keine Container und verändert keine Dateien.
+The check is read-only: it does not start or stop containers and does not modify files.
 
-## Lokalen WotLK-Stack vorbereiten
+## Prepare the local WotLK stack
 
-1. Im Repository `atlantiscore-core-wotlk` eine lokale, nicht eingecheckte Compose-Override-Datei anlegen.
-2. Einen eigenen Entwicklungswert für `DOCKER_DB_ROOT_PASSWORD` setzen.
-3. Clientdaten außerhalb von Git ablegen und über `DOCKER_AC_CLIENT_FOLDER` konfigurieren.
-4. Erst nach Abschluss der Clientdaten-Vorbereitung den lokalen Compose-Stack starten.
+1. In `atlantiscore-core-wotlk`, create a local, untracked Compose override file.
+2. Set a dedicated development value for `DOCKER_DB_ROOT_PASSWORD`.
+3. Store client data outside Git and configure it through `DOCKER_AC_CLIENT_FOLDER`.
+4. Start the local Compose stack only after the client-data procedure is complete.
 
-Der lokale Stack besteht aus einer MySQL-Instanz sowie Auth- und World-Prozess. Er bildet keine Produktions-HA ab.
+The local stack consists of one MySQL instance plus auth and world processes. It does not model production HA.
 
-## Plattformkomponenten prüfen
+## Validate platform components
 
 Management Agent:
 
@@ -64,15 +64,15 @@ npm run build
 npm run dev
 ```
 
-Alle Portal-Integrationswerte müssen lokale Platzhalter oder ausdrücklich eingerichtete DEV-Dienste verwenden. Keycloak- und Agent-Integration bleiben deaktiviert, bis lokale mTLS- und Identitäts-Fixtures spezifiziert sind.
+Every portal integration value must use a local substitute or an explicitly provisioned DEV service. Keep Keycloak and Agent integrations disabled until local mTLS and identity fixtures are specified.
 
-## Sicherheitsgrenzen
+## Security boundaries
 
-- Niemals Produktionsgeheimnisse, Zertifikate, private Schlüssel, Datenbank-Dumps, Logs oder Client-Binaries in Git ablegen.
-- Keine produktiven Management Agents, Systemdienste oder Datenbanken von Entwicklerrechnern aus ansprechen.
-- Öffentliche Freigaben für MySQL, SOAP, Agent-, Keycloak- oder Management-Endpunkte sind nicht Teil dieser Anleitung.
-- BfA beginnt erst nach dokumentierter Auswahl eines Upstream-Cores.
+- Never commit production secrets, certificates, private keys, database dumps, logs, or client binaries.
+- Do not access production Management Agents, system services, or databases from development workstations.
+- Public exposure of MySQL, SOAP, Agent, Keycloak, or management endpoints is outside this guide.
+- Do not begin BfA runtime work before the upstream core selection is documented.
 
-## Abschlusskriterien
+## Completion criteria
 
-Die DEV-Vorbereitung gilt als bereit, wenn der Readiness-Check ohne Fehler durchläuft, die WotLK-Revision und Modul-Commits dokumentiert sind, nur lokale Volumes und Testzugangsdaten verwendet werden, Portal-Lint/Typecheck/Build erfolgreich sind und die Agent-Unit-Tests ohne Live-Zugriff bestehen.
+DEV preparation is ready when the readiness check reports no failures, the WotLK revision and module commits are recorded, only local volumes and test credentials are used, portal lint/typecheck/build pass, and Management Agent unit tests run without live-node access.
