@@ -1,4 +1,9 @@
-# AtlantisCore DEV Installation
+# AtlantisCore Installation Guides
+
+- [Production Reference Installation](Production-Reference-Installation)
+- [Local DEV Installation](Home#local-dev-installation)
+
+## Local DEV Installation
 
 This page defines the safe local DEV preparation for AtlantisCore. It is not a production deployment and does not provide evidence for DB HA, Worldserver failover, or cluster operation.
 
