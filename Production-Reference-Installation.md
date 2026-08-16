@@ -21,6 +21,9 @@ distribution, or a claim of seamless Worldserver failover.
   `acore_auth`.
 - **Keycloak is optional.** It is for browser identity and portal/API access;
   it is not a WotLK client authentication replacement.
+- A future single-server portal may use the Local Identity Store described in
+  section 15.5 instead of Keycloak. It is not part of the currently deployed
+  portal release and must not be represented as available until implemented.
 - Never put secrets, PKI, client data, database content, logs, or runtime
   configuration into Git.
 - Use staged release artifacts and atomic activation. Never run `git pull` in
@@ -588,6 +591,53 @@ Use mTLS from portal nodes to fixed Management Agent APIs. Do not give a browser
 or portal broad database-write rights or shell access. LDAP federation,
 self-registration, email verification, password policy, TOTP, and public portal
 registration are optional extensions.
+
+### 15.5 Optional single-server Local Identity Store
+
+When a portal is wanted but Keycloak is not, use a dedicated **Local Identity
+Store**. This is the approved design direction for a small, single-server
+deployment. It is deliberately separate from both Keycloak and AzerothCore
+game-account credentials.
+
+| Mode | Browser login | Suitable deployment | HA suitability |
+| --- | --- | --- | --- |
+| No portal | none | smallest reference realm | not applicable |
+| Local Identity Store | local portal account | one Web/API node | single-node only |
+| Keycloak / OIDC | external identity provider | one or more Web/API nodes | supported path for HA |
+
+The Local Identity Store must meet these rules:
+
+- Store browser identities in a dedicated portal schema, for example
+  `acore_portal`, with a portal-only MySQL account. Do not add browser password
+  hashes, mail addresses, or portal sessions to `acore_auth`.
+- Hash browser passwords with Argon2id using reviewed parameters and a
+  separately managed server-side pepper. Never reuse, derive, or synchronize a
+  WoW/SRP6 password as a portal password.
+- Use an immutable local `identity_id` as the owner of account links. Model the
+  relationship as one browser identity to zero or more AzerothCore
+  `account_id` values; one game account belongs to at most one browser identity.
+- Issue short-lived, server-side-revocable sessions using `Secure`, `HttpOnly`,
+  and `SameSite=Lax` cookies. Protect all state-changing forms with CSRF
+  protection.
+- Rate-limit registration, login, recovery, game-account creation, linking,
+  password change, and GM-sensitive actions. Audit successful and failed
+  security-relevant actions without recording passwords, tokens, or secrets.
+- Keep self-registration, e-mail verification, password recovery, and MFA as
+  explicit features. They are not silently enabled by the existence of a local
+  identity table.
+- Keep the same portal authorization boundaries as the Keycloak mode: browser
+  requests use approved backend/agent contracts and never broad direct database
+  writes or shell access.
+
+The Local Identity Store is unsuitable for active/active Web/API nodes because
+it creates a local identity and session dependency. Before adding a second
+portal node, migrate to Keycloak/OIDC or another explicitly selected shared
+identity service.
+
+Migration from local identity to Keycloak must preserve the immutable game
+account links and require a portal-password reset or verified re-enrollment.
+Do not export local password hashes into Keycloak and do not automatically link
+accounts using only an e-mail address or display name.
 
 ## 16. Acceptance Checklist
 
