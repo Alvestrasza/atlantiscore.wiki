@@ -22,7 +22,7 @@ distribution, or a claim of seamless Worldserver failover.
 - **Keycloak is optional.** It is for browser identity and portal/API access;
   it is not a WotLK client authentication replacement.
 - A future single-server portal may use the Local Identity Store described in
-  section 15.5 instead of Keycloak. It is not part of the currently deployed
+  section 16.5 instead of Keycloak. It is not part of the currently deployed
   portal release and must not be represented as available until implemented.
 - Never put secrets, PKI, client data, database content, logs, or runtime
   configuration into Git.
@@ -409,7 +409,39 @@ role-specific TLS account reaches the expected writable backend. Router routes
 new connections after a primary switch; application reconnect behavior must be
 tested separately.
 
-## 11. Deploy AzerothCore as a Release
+## 11. GitHub-Backed Installation and Update Contract
+
+**All AtlantisCore installations and updates originate in GitHub.** GitHub is
+the source, review, release, and provenance authority for every deployable
+component: infrastructure assets, Management Agent, portal, WotLK extensions,
+and the pinned Core revision.
+
+The required delivery chain is:
+
+```text
+GitHub dev branch -> review and tests -> main -> immutable tag/release
+  -> verified Linux release artifact -> staged target node -> atomic activation
+```
+
+Each installation or update must identify all of the following:
+
+- repository, branch, immutable commit SHA, and release tag;
+- release artifact name, SHA-256 checksum, creation timestamp, and builder;
+- configuration template revision without secrets;
+- target node, activation time, previous release, and rollback result.
+
+Build jobs may clone the approved GitHub revision. Production target nodes do
+not build unreviewed source trees and do not use an uncontrolled `git pull` as
+an update mechanism. They download or receive only the verified artifact tied
+to the GitHub release record, validate its checksum, stage it outside the
+active path, run checks, and atomically switch the `current` link or service
+release reference.
+
+For private repositories, use an approved deploy key, GitHub App, or narrowly
+scoped read token. Do not store a personal GitHub token in a unit file, shell
+history, or application configuration.
+
+## 12. Deploy AzerothCore as a Release
 
 Use the pinned `Alvestrasza/azerothcore-wotlk` commit. Production World nodes
 receive verified build artifacts; they do not compile arbitrary working trees.
@@ -438,7 +470,7 @@ Configuration is `root:azerothcore`, mode `0640`. Binaries and client data are
 not writable by `azerothcore`. Preserve the previous release until the new one
 has passed acceptance and can be rolled back.
 
-## 12. Import the Core Databases
+## 13. Import the Core Databases
 
 For a new realm, create empty `acore_auth`, `acore_characters`, and
 `acore_world` schemas with the approved UTF-8 character set and collation.
@@ -458,7 +490,7 @@ Before importing:
 Do not assume a `dbimport --dry-run` cannot alter objects. Validate its actual
 behavior against the pinned Core revision and back up before exploratory runs.
 
-## 13. Configure Authserver
+## 14. Configure Authserver
 
 Create `/etc/azerothcore/authserver.conf` from the pinned release template:
 
@@ -499,7 +531,7 @@ WantedBy=multi-user.target
 Run a controlled smoke start. Verify listener, account identity, Router route,
 TLS cipher, and denial of `acore_world` access before enabling the unit.
 
-## 14. Configure Worldserver
+## 15. Configure Worldserver
 
 Extract verified client data into the World data mount. It must contain
 non-empty `dbc`, `maps`, `vmaps`, and `mmaps`; verify essential DBC files.
@@ -541,9 +573,9 @@ Enable SOAP only on the active World node, bind it to `127.0.0.1`, and use a
 separate technical game account. A Management Agent may expose a strict
 allow-list; it must not display or allow manipulation of that technical account.
 
-## 15. Optional HA Patterns
+## 16. Optional HA Patterns
 
-### 15.1 Load balancing and Proxy Protocol v2
+### 16.1 Load balancing and Proxy Protocol v2
 
 Configure independent L4 TCP services:
 
@@ -556,7 +588,7 @@ Proxy Protocol v2 is a raw TCP header, not the HTTP `X-Forwarded-For` header.
 Configure sender and receiver together. Permit only LB backend sources on
 game ports and use deliberate long idle timeouts for World sessions.
 
-### 15.2 Database HA
+### 16.2 Database HA
 
 Keep secondary members `read_only` and `super_read_only`. Every game client
 uses local Router. A controlled DB-primary-switch client-continuity test must
@@ -564,7 +596,7 @@ record before and after: guardian PID, systemd `NRestarts`, World listener,
 fencing lease token/holder, and at least one already-established client TCP
 connection. Do not make a continuity claim without all five observations.
 
-### 15.3 Active/standby World fencing
+### 16.3 Active/standby World fencing
 
 The fencing lease prevents two Worldservers serving the same realm. It is not
 seamless Worldserver HA:
@@ -579,7 +611,7 @@ seamless Worldserver HA:
 The reference guardian uses a two-second DB reconnect interval and fifteen
 attempts. Treat those as reviewed environment values, not universal defaults.
 
-### 15.4 Optional portal and Keycloak
+### 16.4 Optional portal and Keycloak
 
 A portal may run on two web nodes behind HTTPS LB. Keycloak OIDC may provide
 browser identity, optionally backed by LDAP/Active Directory. Link a Keycloak
@@ -592,7 +624,7 @@ or portal broad database-write rights or shell access. LDAP federation,
 self-registration, email verification, password policy, TOTP, and public portal
 registration are optional extensions.
 
-### 15.5 Optional single-server Local Identity Store
+### 16.5 Optional single-server Local Identity Store
 
 When a portal is wanted but Keycloak is not, use a dedicated **Local Identity
 Store**. This is the approved design direction for a small, single-server
@@ -639,7 +671,7 @@ account links and require a portal-password reset or verified re-enrollment.
 Do not export local password hashes into Keycloak and do not automatically link
 accounts using only an e-mail address or display name.
 
-## 16. Acceptance Checklist
+## 17. Acceptance Checklist
 
 ### Reference realm
 
@@ -664,10 +696,12 @@ accounts using only an e-mail address or display name.
 - [ ] DB-primary-switch and Worldserver-failover claims have their own complete
   evidence; neither substitutes for the other.
 
-## 17. Operating Rules
+## 18. Operating Rules
 
 - Keep progress, runbooks, and manifests in Git; keep runtime secrets, PKI,
   data, logs, and client assets outside Git.
+- Install and update only GitHub-recorded release artifacts. Treat a missing
+  GitHub tag, commit, checksum, or rollback record as a deployment blocker.
 - Durable documentation lives on `main`; active implementation integrates on
   `dev` before release.
 - Review CPU, RAM, each filesystem, and network interfaces. Decide alert
