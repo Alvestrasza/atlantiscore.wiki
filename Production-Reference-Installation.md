@@ -322,44 +322,13 @@ Never expose MySQL, SSH, SOAP, Management Agents, or backend role addresses to
 the Internet. SOAP, when used by an approved portal workflow, binds only to
 Worldserver loopback.
 
-## 9. Install MySQL 8.4 LTS
+## 9. Database Service Installation
 
-Install MySQL 8.4 LTS from the official MySQL APT repository. Ubuntu 24.04's
-default MySQL package is not the AtlantisCore reference baseline; MariaDB is
-unsupported here.
+The dedicated DB-service procedure, including MySQL 8.4 LTS installation, AppArmor path rules, dedicated storage paths, schema bootstrap, TLS service accounts, idempotency, and standalone-versus-cluster boundaries is maintained in [Development DB Service Installation](Development-DB-Service-Installation).
 
-1. Download the current MySQL APT configuration package and verify its
-   signature according to the MySQL documentation.
-2. Select the MySQL 8.4 LTS channel.
-3. Install the server, Shell, Router, and client development packages.
+Use that page for the DB role. This production reference remains authoritative for the shared storage, SSH, firewall, release-governance, backup, and acceptance requirements.
 
-```bash
-# Use a currently verified filename and signature, not a stale Wiki URL.
-sudo dpkg -i ./mysql-apt-config_<verified-version>_all.deb
-sudo apt update
-sudo apt install -y mysql-server mysql-shell mysql-router libmysqlclient-dev
-mysql --version; mysqlsh --version; mysqlrouter --version
-```
-
-Before moving MySQL paths, stop the service and verify mounts, ownership, and
-AppArmor permissions. Configure `datadir`, binary logs, relay logs, and
-`tmpdir` only through reviewed MySQL configuration fragments.
-
-```bash
-sudo systemctl stop mysql
-findmnt /var/lib/mysql /var/lib/mysql-binlog /var/lib/mysql-tmp
-sudo systemctl start mysql
-sudo systemctl enable mysql
-```
-
-For a Group Replication cluster, enable generated invisible primary keys before
-the initial AtlantisCore import, then verify a new session on every node:
-
-```sql
-SET PERSIST sql_generate_invisible_primary_key = ON;
-```
-
-### 9.1 Optional: three-node InnoDB Cluster
+## 9.1 Optional: three-node InnoDB Cluster
 
 Use MySQL Shell AdminAPI, not hand-written Group Replication assembly. First
 run `dba.configureInstance()` on every intended node, recording the checks.
