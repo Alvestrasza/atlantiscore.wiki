@@ -1,6 +1,9 @@
 # AtlantisCore Installation Guides
 
 - [Production Reference Installation](Production-Reference-Installation)
+- [Development DB Service Installation](Development-DB-Service-Installation)
+- [Development Auth Gateway Installation](Development-Auth-Gateway-Installation)
+- [Development World Server Installation](Development-World-Server-Installation)
 - [Local DEV Installation](Home#local-dev-installation)
 
 ## Local DEV Installation

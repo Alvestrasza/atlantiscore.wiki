@@ -506,6 +506,13 @@ TLS cipher, and denial of `acore_world` access before enabling the unit.
 
 ## 15. Configure Worldserver
 
+For the dedicated development World role, use
+[Development World Server Installation](Development-World-Server-Installation)
+for the World-only build, client-data release layout, controlled database
+migration, systemd service, and role firewall. This reference remains
+authoritative for shared operating-system, security, release-governance, and
+high-availability requirements.
+
 Extract verified client data into the World data mount. It must contain
 non-empty `dbc`, `maps`, `vmaps`, and `mmaps`; verify essential DBC files.
 Keep it `root:atlantiscore` and non-writable by the runtime account.
