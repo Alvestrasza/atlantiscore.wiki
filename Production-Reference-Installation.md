@@ -459,7 +459,11 @@ Before importing:
 Do not assume a `dbimport --dry-run` cannot alter objects. Validate its actual
 behavior against the pinned Core revision and back up before exploratory runs.
 
-## 14. Configure Authserver
+## 14. Configure Auth Gateway
+
+The dedicated DEV Auth Gateway procedure, including the auth-only build, release layout, TLS database account, systemd unit, and load-balancer firewall rules is maintained in [Development Auth Gateway Installation](Development-Auth-Gateway-Installation). Use that page for the Auth role. This reference remains authoritative for shared operating-system, security, release-governance, and acceptance requirements.
+
+## 14.1 Configure the legacy combined Authserver
 
 Create `/etc/atlantiscore/authserver.conf` from the pinned release template:
 
