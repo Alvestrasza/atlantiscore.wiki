@@ -1,7 +1,7 @@
 # Production Reference Installation
 
 This guide provides a reproducible Ubuntu 24.04 LTS installation for an
-AzerothCore WotLK reference realm. Start with the reference topology. Every
+AtlantisCore WotLK reference realm. Start with the reference topology. Every
 redundancy, load-balancing, fencing, portal, and identity component is optional.
 
 No production addresses, credentials, private keys, certificates, database
@@ -17,7 +17,7 @@ Authserver, Worldserver, client data, systemd, and optional HA patterns.
 Not covered: Internet exposure of management endpoints, BfA, custom client
 distribution, or a claim of seamless Worldserver failover.
 
-- WotLK clients authenticate with AzerothCore Authserver and SRP6 in
+- WotLK clients authenticate with AtlantisCore Authserver and SRP6 in
   `acore_auth`.
 - **Keycloak is optional.** It is for browser identity and portal/API access;
   it is not a WotLK client authentication replacement.
@@ -50,7 +50,7 @@ Create a change record or environment inventory for:
 - short hostname, FQDN, IP/prefix, gateway, DNS, NTP, management sources;
 - role, approved administrators and SSH public keys;
 - OS ISO checksum, package-repository policy, storage layout, UUIDs, and LVM;
-- pinned AzerothCore revision, build manifest, staged-artifact checksum, and
+- pinned AtlantisCore revision, build manifest, staged-artifact checksum, and
   client-data checksum;
 - certificate/CA references, secret-store references, firewall source and
   destination objects, backup policy, and restore-test owner.
@@ -145,7 +145,7 @@ must stop the service instead of allowing a write into the OS filesystem.
 ```bash
 sudo mount -a
 findmnt --verify
-sudo install -d -o azerothcore -g azerothcore -m 0750 /var/log/atlantiscore
+sudo install -d -o atlantiscore -g atlantiscore -m 0750 /var/log/atlantiscore
 sudo install -d -o mysql -g mysql -m 0750 /var/lib/mysql /var/lib/mysql-binlog /var/lib/mysql-tmp
 ```
 
@@ -325,7 +325,7 @@ Worldserver loopback.
 ## 9. Install MySQL 8.4 LTS
 
 Install MySQL 8.4 LTS from the official MySQL APT repository. Ubuntu 24.04's
-default MySQL package is not the AzerothCore reference baseline; MariaDB is
+default MySQL package is not the AtlantisCore reference baseline; MariaDB is
 unsupported here.
 
 1. Download the current MySQL APT configuration package and verify its
@@ -353,7 +353,7 @@ sudo systemctl enable mysql
 ```
 
 For a Group Replication cluster, enable generated invisible primary keys before
-the initial AzerothCore import, then verify a new session on every node:
+the initial AtlantisCore import, then verify a new session on every node:
 
 ```sql
 SET PERSIST sql_generate_invisible_primary_key = ON;
@@ -441,9 +441,9 @@ For private repositories, use an approved deploy key, GitHub App, or narrowly
 scoped read token. Do not store a personal GitHub token in a unit file, shell
 history, or application configuration.
 
-## 12. Deploy AzerothCore as a Release
+## 12. Deploy AtlantisCore as a Release
 
-Use the pinned `Alvestrasza/azerothcore-wotlk` commit. Production World nodes
+Use the pinned `Alvestrasza/atlantiscore-wotlk` commit. Production World nodes
 receive verified build artifacts; they do not compile arbitrary working trees.
 
 Each release manifest records fork URL, branch, immutable commit, module
@@ -462,12 +462,12 @@ revision.
 Create the unprivileged runtime identity and protect runtime paths:
 
 ```bash
-sudo groupadd --system azerothcore
-sudo useradd --system --gid azerothcore --home-dir /nonexistent --shell /usr/sbin/nologin azerothcore
+sudo groupadd --system atlantiscore
+sudo useradd --system --gid atlantiscore --home-dir /nonexistent --shell /usr/sbin/nologin atlantiscore
 ```
 
-Configuration is `root:azerothcore`, mode `0640`. Binaries and client data are
-not writable by `azerothcore`. Preserve the previous release until the new one
+Configuration is `root:atlantiscore`, mode `0640`. Binaries and client data are
+not writable by `atlantiscore`. Preserve the previous release until the new one
 has passed acceptance and can be rolled back.
 
 ## 13. Import the Core Databases
@@ -508,7 +508,7 @@ EnableProxyProtocol = 0
 Set `EnableProxyProtocol = 1` only after the LB sends Proxy Protocol v2. Bind
 to the intended backend address, never implicitly to all interfaces.
 
-Use a native systemd unit running as `azerothcore`, requiring the Router and
+Use a native systemd unit running as `atlantiscore`, requiring the Router and
 mounts, and checking configuration readability:
 
 ```ini
@@ -517,8 +517,8 @@ After=network-online.target mysqlrouter.service
 Wants=network-online.target
 RequiresMountsFor=/srv/atlantiscore /var/log/atlantiscore
 [Service]
-User=azerothcore
-Group=azerothcore
+User=atlantiscore
+Group=atlantiscore
 ExecStartPre=/usr/bin/test -r /etc/atlantiscore/authserver.conf
 ExecStartPre=/usr/bin/systemctl is-active --quiet mysqlrouter.service
 ExecStart=/srv/atlantiscore/current/bin/authserver --config /etc/atlantiscore/authserver.conf
@@ -535,7 +535,7 @@ TLS cipher, and denial of `acore_world` access before enabling the unit.
 
 Extract verified client data into the World data mount. It must contain
 non-empty `dbc`, `maps`, `vmaps`, and `mmaps`; verify essential DBC files.
-Keep it `root:azerothcore` and non-writable by the runtime account.
+Keep it `root:atlantiscore` and non-writable by the runtime account.
 
 Create `/etc/atlantiscore/worldserver.conf` from the pinned template:
 
@@ -615,7 +615,7 @@ attempts. Treat those as reviewed environment values, not universal defaults.
 
 A portal may run on two web nodes behind HTTPS LB. Keycloak OIDC may provide
 browser identity, optionally backed by LDAP/Active Directory. Link a Keycloak
-subject to one or more immutable AzerothCore `account_id` values, never to email
+subject to one or more immutable AtlantisCore `account_id` values, never to email
 or a mutable username. Game passwords are processed only to create/update SRP6
 verifiers and are never stored in portal, Keycloak, logs, or audit events.
 
@@ -628,7 +628,7 @@ registration are optional extensions.
 
 When a portal is wanted but Keycloak is not, use a dedicated **Local Identity
 Store**. This is the approved design direction for a small, single-server
-deployment. It is deliberately separate from both Keycloak and AzerothCore
+deployment. It is deliberately separate from both Keycloak and AtlantisCore
 game-account credentials.
 
 | Mode | Browser login | Suitable deployment | HA suitability |
@@ -646,7 +646,7 @@ The Local Identity Store must meet these rules:
   separately managed server-side pepper. Never reuse, derive, or synchronize a
   WoW/SRP6 password as a portal password.
 - Use an immutable local `identity_id` as the owner of account links. Model the
-  relationship as one browser identity to zero or more AzerothCore
+  relationship as one browser identity to zero or more AtlantisCore
   `account_id` values; one game account belongs to at most one browser identity.
 - Issue short-lived, server-side-revocable sessions using `Secure`, `HttpOnly`,
   and `SameSite=Lax` cookies. Protect all state-changing forms with CSRF
