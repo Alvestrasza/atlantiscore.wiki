@@ -101,8 +101,8 @@ LVM mapper paths in `/etc/fstab`.
 
 | VG/LV | Size | Filesystem | Mount |
 | --- | ---: | --- | --- |
-| `vg_acore/lv_app` | 16 GiB | ext4 | `/srv/azerothcore` |
-| `vg_aclog/lv_log` | 16 GiB | ext4 | `/var/log/azerothcore` |
+| `vg_acore/lv_app` | 16 GiB | ext4 | `/srv/atlantiscore` |
+| `vg_aclog/lv_log` | 16 GiB | ext4 | `/var/log/atlantiscore` |
 
 Keep approximately 4 GiB unallocated in each data VG.
 
@@ -110,10 +110,10 @@ Keep approximately 4 GiB unallocated in each data VG.
 
 | VG/LV | Size | Filesystem | Mount |
 | --- | ---: | --- | --- |
-| `vg_acore/lv_app` | 20 GiB | ext4 | `/srv/azerothcore` |
-| `vg_acore/lv_data` | 70 GiB | ext4 | `/var/lib/azerothcore/data` |
-| `vg_aclog/lv_log` | 24 GiB | ext4 | `/var/log/azerothcore` |
-| `vg_aclog/lv_crash` | 8 GiB | ext4 | `/var/lib/azerothcore/crashdumps` |
+| `vg_acore/lv_app` | 20 GiB | ext4 | `/srv/atlantiscore` |
+| `vg_acore/lv_data` | 70 GiB | ext4 | `/var/lib/atlantiscore/data` |
+| `vg_aclog/lv_log` | 24 GiB | ext4 | `/var/log/atlantiscore` |
+| `vg_aclog/lv_crash` | 8 GiB | ext4 | `/var/lib/atlantiscore/crashdumps` |
 
 Keep roughly 10 GiB free in `vg_acore` and 8 GiB in `vg_aclog`.
 
@@ -131,9 +131,9 @@ Use XFS for MySQL data. XFS cannot be shrunk, so retain VG reserve.
 Use conservative mount options:
 
 ```fstab
-UUID=<app-uuid> /srv/azerothcore ext4 defaults,noatime 0 2
-UUID=<world-data-uuid> /var/lib/azerothcore/data ext4 defaults,noatime 0 2
-UUID=<log-uuid> /var/log/azerothcore ext4 defaults,noatime,nodev,nosuid 0 2
+UUID=<app-uuid> /srv/atlantiscore ext4 defaults,noatime 0 2
+UUID=<world-data-uuid> /var/lib/atlantiscore/data ext4 defaults,noatime 0 2
+UUID=<log-uuid> /var/log/atlantiscore ext4 defaults,noatime,nodev,nosuid 0 2
 UUID=<mysql-data-uuid> /var/lib/mysql xfs defaults,noatime,nodev,nosuid 0 2
 UUID=<mysql-binlog-uuid> /var/lib/mysql-binlog xfs defaults,noatime,nodev,nosuid 0 2
 UUID=<mysql-tmp-uuid> /var/lib/mysql-tmp xfs defaults,noatime,nodev,nosuid 0 2
@@ -145,7 +145,7 @@ must stop the service instead of allowing a write into the OS filesystem.
 ```bash
 sudo mount -a
 findmnt --verify
-sudo install -d -o azerothcore -g azerothcore -m 0750 /var/log/azerothcore
+sudo install -d -o azerothcore -g azerothcore -m 0750 /var/log/atlantiscore
 sudo install -d -o mysql -g mysql -m 0750 /var/lib/mysql /var/lib/mysql-binlog /var/lib/mysql-tmp
 ```
 
@@ -452,11 +452,11 @@ CMake options, artifact checksum, client-data checksum, and secret-free config
 revision.
 
 ```text
-/srv/azerothcore/releases/<release-id>/
-/srv/azerothcore/current -> /srv/azerothcore/releases/<release-id>
-/etc/azerothcore/
-/var/lib/azerothcore/
-/var/log/azerothcore/
+/srv/atlantiscore/releases/<release-id>/
+/srv/atlantiscore/current -> /srv/atlantiscore/releases/<release-id>
+/etc/atlantiscore/
+/var/lib/atlantiscore/
+/var/log/atlantiscore/
 ```
 
 Create the unprivileged runtime identity and protect runtime paths:
@@ -492,11 +492,11 @@ behavior against the pinned Core revision and back up before exploratory runs.
 
 ## 14. Configure Authserver
 
-Create `/etc/azerothcore/authserver.conf` from the pinned release template:
+Create `/etc/atlantiscore/authserver.conf` from the pinned release template:
 
 ```ini
-LogsDir = "/var/log/azerothcore"
-TempDir = "/var/lib/azerothcore/tmp"
+LogsDir = "/var/log/atlantiscore"
+TempDir = "/var/lib/atlantiscore/tmp"
 BindIP = "<auth-backend-address>"
 RealmServerPort = 3724
 LoginDatabaseInfo = "127.0.0.1;6446;acore_auth_runtime;<secret>;acore_auth"
@@ -515,13 +515,13 @@ mounts, and checking configuration readability:
 [Unit]
 After=network-online.target mysqlrouter.service
 Wants=network-online.target
-RequiresMountsFor=/srv/azerothcore /var/log/azerothcore
+RequiresMountsFor=/srv/atlantiscore /var/log/atlantiscore
 [Service]
 User=azerothcore
 Group=azerothcore
-ExecStartPre=/usr/bin/test -r /etc/azerothcore/authserver.conf
+ExecStartPre=/usr/bin/test -r /etc/atlantiscore/authserver.conf
 ExecStartPre=/usr/bin/systemctl is-active --quiet mysqlrouter.service
-ExecStart=/srv/azerothcore/current/bin/authserver --config /etc/azerothcore/authserver.conf
+ExecStart=/srv/atlantiscore/current/bin/authserver --config /etc/atlantiscore/authserver.conf
 Restart=on-failure
 RestartSec=5
 [Install]
@@ -537,7 +537,7 @@ Extract verified client data into the World data mount. It must contain
 non-empty `dbc`, `maps`, `vmaps`, and `mmaps`; verify essential DBC files.
 Keep it `root:azerothcore` and non-writable by the runtime account.
 
-Create `/etc/azerothcore/worldserver.conf` from the pinned template:
+Create `/etc/atlantiscore/worldserver.conf` from the pinned template:
 
 ```ini
 RealmID = 1
@@ -546,9 +546,9 @@ WorldServerPort = 8085
 LoginDatabaseInfo = "127.0.0.1;6446;acore_world_runtime;<secret>;acore_auth"
 WorldDatabaseInfo = "127.0.0.1;6446;acore_world_runtime;<secret>;acore_world"
 CharacterDatabaseInfo = "127.0.0.1;6446;acore_world_runtime;<secret>;acore_characters"
-DataDir = "/var/lib/azerothcore/data"
-LogsDir = "/var/log/azerothcore"
-TempDir = "/var/lib/azerothcore/tmp"
+DataDir = "/var/lib/atlantiscore/data"
+LogsDir = "/var/log/atlantiscore"
+TempDir = "/var/lib/atlantiscore/tmp"
 Console.Enable = 0
 Updates.EnableDatabases = 0
 Updates.AutoSetup = 0
