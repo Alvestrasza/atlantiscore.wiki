@@ -40,7 +40,8 @@ Create the `atlantis` system account and use these dedicated mounts:
 
 | Mount | Purpose | Recommended options |
 | --- | --- | --- |
-| `/srv/atlantiscore` | release and build workspace | `defaults,noatime` |
+| `/srv/atlantiscore` | runtime releases and active release links | `defaults,noatime` |
+| `/srv/atlantiscore-build` | dedicated source and compiler workspace | `defaults,noatime` |
 | `/var/lib/atlantiscore/data` | immutable client-data releases | `defaults,noatime` |
 | `/var/log/atlantiscore` | World logs | `defaults,noatime,nodev,nosuid` |
 | `/var/lib/atlantiscore/crashdumps` | crash dumps | `defaults,noatime,nodev,nosuid` |
@@ -48,6 +49,14 @@ Create the `atlantis` system account and use these dedicated mounts:
 Do not use `nofail` for these required mounts. The systemd unit must use
 `RequiresMountsFor=` for the application, data, and log mounts. Keep releases,
 client data, and configuration non-writable by the runtime account.
+
+An actively used development host should keep compiler output on the dedicated
+build mount. This prevents large static archives, debug symbols, and parallel
+link operations from exhausting the runtime-release filesystem. The build
+mount is not a runtime dependency and therefore does not belong in the World
+service's `RequiresMountsFor=` list. Retain enough free space for the complete
+build tree plus one additional link operation; monitor both mounts before a
+build.
 
 ## GitHub delivery and build
 
@@ -59,13 +68,14 @@ and preserve the prior release for rollback.
 Build only the World application:
 
 ```bash
-cmake -S <source-directory> -B <build-directory> -G Ninja \
+cmake -S /srv/atlantiscore-build/world/<commit>/source \
+  -B /srv/atlantiscore-build/world/<commit>/build -G Ninja \
   -DCMAKE_BUILD_TYPE=RelWithDebInfo \
   -DCMAKE_INSTALL_PREFIX=/srv/atlantiscore/world/releases/<commit> \
   -DAPPS_BUILD=world-only -DTOOLS_BUILD=none \
   -DSCRIPTS=static -DMODULES=static -DBUILD_TESTING=OFF
-cmake --build <build-directory> --parallel
-cmake --install <build-directory>
+cmake --build /srv/atlantiscore-build/world/<commit>/build --parallel
+cmake --install /srv/atlantiscore-build/world/<commit>/build
 ln -sfn /srv/atlantiscore/world/releases/<commit> /srv/atlantiscore/world/current
 ```
 
@@ -101,7 +111,7 @@ the MySQL command-line client even when the database service is remote.
 For a controlled migration only, configure:
 
 ```ini
-SourceDirectory = "/srv/atlantiscore/world/build/<commit>/source"
+SourceDirectory = "/srv/atlantiscore-build/world/<commit>/source"
 MySQLExecutable = "/usr/bin/mysql"
 Updates.AutoSetup = 0
 Updates.EnableDatabases = <approved-mask>
@@ -167,7 +177,8 @@ sudo systemctl is-active atlantiscore-world
 sudo ss -ltnp | grep ':8085'
 sudo ufw status numbered
 sudo sshd -T | grep -E '^(permitrootlogin|passwordauthentication|kbdinteractiveauthentication|pubkeyauthentication|allowusers)'
-findmnt /srv/atlantiscore /var/lib/atlantiscore/data /var/log/atlantiscore /var/lib/atlantiscore/crashdumps
+findmnt /srv/atlantiscore /srv/atlantiscore-build /var/lib/atlantiscore/data /var/log/atlantiscore /var/lib/atlantiscore/crashdumps
+df -h /srv/atlantiscore /srv/atlantiscore-build
 sudo journalctl -u atlantiscore-world --since '<activation-time>' --no-pager
 ```
 
